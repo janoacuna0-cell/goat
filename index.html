@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GOAT | Establecimiento Patagónico</title>
+    
+    <link rel="icon" href="data:,">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Outfit:wght@300;400;500;600&display=swap');
+        
+        body { font-family: 'Outfit', sans-serif; background-color: #050505;}
+        .font-serif { font-family: 'Playfair Display', serif; }
+
+        .gold-gradient-btn {
+          background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #d97706 100%);
+          background-size: 200% auto;
+          transition: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .gold-gradient-btn:hover {
+          background-position: right center;
+        }
+
+        .input-field {
+          width: 100%;
+          background: rgba(255,255,255,0.02);
+          border: 1px solid rgba(255,255,255,0.1);
+          padding: 1.25rem 1.5rem;
+          border-radius: 12px;
+          outline: none;
+          font-size: 1rem;
+          transition: all 0.3s ease;
+          color: white;
+        }
+        .input-field:focus {
+          border-color: #f59e0b;
+          background: rgba(245,158,11,0.05);
+          box-shadow: 0 0 20px rgba(245,158,11,0.15);
+        }
+        .input-field::placeholder {
+          color: rgba(255,255,255,0.2);
+        }
+        
+        .css-calendar-fix::-webkit-calendar-picker-indicator {
+          filter: invert(1) sepia(1) saturate(5) hue-rotate(345deg) brightness(1.2);
+          opacity: 0.7;
+          cursor: pointer;
+        }
+
+        @keyframes pulse-slow {
+          0%, 100% { opacity: 0.2; transform: translate(-50%, -50%) scale(1); }
+          50% { opacity: 0.4; transform: translate(-50%, -50%) scale(1.1); }
+        }
+        .animate-pulse-slow { animation: pulse-slow 12s ease-in-out infinite; }
+
+        @keyframes slow-zoom {
+          from { transform: scale(1.15); }
+          to { transform: scale(1); }
+        }
+        .animate-slow-zoom { animation: slow-zoom 20s ease-out forwards; }
+
+        @media (hover: none) {
+          body { cursor: auto; }
+          .animate-slow-zoom { animation: none; transform: scale(1); }
+          .gold-gradient-btn:hover { background-position: left center; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+        
+        const Icon = ({ name, size = 24, className = '', strokeWidth = 2 }) => {
+            const icons = {
+                Menu: <path d="M4 12h16M4 6h16M4 18h16"/>,
+                X: <><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>,
+                Utensils: <><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Z"/><path d="M21 15v7"/></>,
+                MapPin: <><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></>,
+                Clock: <><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>,
+                Phone: <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>,
+                Instagram: <><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></>,
+                ArrowRight: <><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></>,
+                ChevronDown: <path d="m6 9 6 6 6-6"/>,
+                Star: <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>,
+                Quote: <path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1zM15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/>,
+                CheckCircle2: <><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></>,
+                AlertCircle: <><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></>
+            };
+            return (
+                <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className}>
+                    {icons[name]}
+                </svg>
+            );
+        };
+
+        const { Menu, X, Utensils, MapPin, Clock, Phone, Instagram, ArrowRight, ChevronDown, Star, Quote, CheckCircle2, AlertCircle } = {
+            Menu: (p) => <Icon name="Menu" {...p} />,
+            X: (p) => <Icon name="X" {...p} />,
+            Utensils: (p) => <Icon name="Utensils" {...p} />,
+            MapPin: (p) => <Icon name="MapPin" {...p} />,
+            Clock: (p) => <Icon name="Clock" {...p} />,
+            Phone: (p) => <Icon name="Phone" {...p} />,
+            Instagram: (p) => <Icon name="Instagram" {...p} />,
+            ArrowRight: (p) => <Icon name="ArrowRight" {...p} />,
+            ChevronDown: (p) => <Icon name="ChevronDown" {...p} />,
+            Star: (p) => <Icon name="Star" {...p} />,
+            Quote: (p) => <Icon name="Quote" {...p} />,
+            CheckCircle2: (p) => <Icon name="CheckCircle2" {...p} />,
+            AlertCircle: (p) => <Icon name="AlertCircle" {...p} />
+        };
+
+        // --- COMPONENTES ---
+
+        const Reveal = ({ children, delay = 0 }) => {
+          const [isVisible, setIsVisible] = useState(false);
+          const ref = useRef(null);
+
+          useEffect(() => {
+            const observer = new IntersectionObserver(
+              ([entry]) => {
+                if (entry.isIntersecting) {
+                  setTimeout(() => setIsVisible(true), delay);
+                }
+              },
+              { threshold: 0.1, rootMargin: "0px 0px -50px 0px" }
+            );
+            if (ref.current) observer.observe(ref.current);
+            return () => observer.disconnect();
+          }, [delay]);
+
+          return (
+            <div ref={ref} className={`transition-all duration-1000 ease-out ${isVisible ? 'opacity-100 translate-y-0 blur-none' : 'opacity-0 translate-y-12 blur-sm'}`}>
+              {children}
+            </div>
+          );
+        };
+
+        const CustomCursor = () => {
+          const [position, setPosition] = useState({ x: 0, y: 0 });
+          const [isHovering, setIsHovering] = useState(false);
+          const [isMobile, setIsMobile] = useState(true);
+
+          useEffect(() => {
+            const checkMobile = () => setIsMobile('ontouchstart' in window || navigator.maxTouchPoints > 0);
+            checkMobile();
+            window.addEventListener('resize', checkMobile);
+            
+            let moveCursor, handleMouseOver;
+
+            if (!isMobile) {
+              moveCursor = (e) => setPosition({ x: e.clientX, y: e.clientY });
+              handleMouseOver = (e) => {
+                const isClickable = e.target.closest('button, a, input, select');
+                setIsHovering(!!isClickable);
+              };
+
+              window.addEventListener('mousemove', moveCursor);
+              window.addEventListener('mouseover', handleMouseOver);
+            }
+            return () => {
+              window.removeEventListener('resize', checkMobile);
+              if (!isMobile) {
+                 window.removeEventListener('mousemove', moveCursor);
+                 window.removeEventListener('mouseover', handleMouseOver);
+              }
+            };
+          }, [isMobile]);
+
+          if (isMobile) return null;
+
+          return (
+            <div 
+              className="fixed top-0 left-0 w-6 h-6 border border-amber-500/50 rounded-full pointer-events-none z-[9999] transition-transform duration-300 ease-out flex items-center justify-center mix-blend-difference"
+              style={{ transform: `translate3d(${position.x - 12}px, ${position.y - 12}px, 0) scale(${isHovering ? 2.5 : 1})` }}
+            >
+              <div className={`w-1.5 h-1.5 bg-amber-500 rounded-full transition-opacity duration-300 ${isHovering ? 'opacity-0' : 'opacity-100'}`} />
+            </div>
+          );
+        };
+
+        const App = () => {
+          const [isMenuOpen, setIsMenuOpen] = useState(false);
+          const [activeTab, setActiveTab] = useState('desayuno');
+          const [scrolled, setScrolled] = useState(false);
+          const [selectedSubCategory, setSelectedSubCategory] = useState('cafeteria');
+          const [formStatus, setFormStatus] = useState('idle');
+          
+          const WHATSAPP_NUMBER = "5492804037377"; 
+          const today = new Date().toISOString().split('T')[0];
+
+          const timeSlots = useMemo(() => {
+            const slots = [];
+            for (let h = 8; h <= 23; h++) {
+              const hour = h.toString().padStart(2, '0');
+              slots.push(`${hour}:00`);
+              if (h < 23) slots.push(`${hour}:30`);
+            }
+            return slots;
+          }, []);
+
+          const menuData = {
+            desayuno: {
+              categories: [
+                { 
+                  id: 'cafeteria', name: 'Cafetería',
+                  items: [
+                    { name: "Espresso", price: "3500", desc: "Shot de café de especialidad arábica" },
+                    { name: "Flat White", price: "6200", desc: "Doble shot con microespuma de seda" },
+                    { name: "Capuccino", price: "6900", desc: "Equilibrio perfecto de café y leche texturizada" },
+                    { name: "Latte Macchiato", price: "4000", desc: "Suavidad láctea con esencia de café y vainilla" },
+                  ]
+                },
+                { 
+                  id: 'desayunos', name: 'Alba & Merienda',
+                  items: [
+                    { name: "De Campo", price: "8900", desc: "Tostada de masa madre, huevo de granja, palta y cherry confitado" },
+                    { name: "Americano GOAT", price: "6500", desc: "Huevos revueltos untuosos, panceta crocante y pan artesanal" },
+                    { name: "Bowl Patagónico", price: "5500", desc: "Yogur natural, frutos rojos de El Hoyo y granola casera" },
+                  ]
+                }
+              ]
+            },
+            almuerzo: {
+              categories: [
+                { 
+                  id: 'principales', name: 'Cocina de Autor',
+                  items: [
+                    { name: "Ojo de Bife Madurado", price: "18000", desc: "45 días de maduración, guarnición de papas andinas trufadas" },
+                    { name: "Trucha Goat", price: "19900", desc: "Pesca fresca, emulsión de limón quemado y espárragos" },
+                    { name: "Cordero Braseado", price: "22000", desc: "Cocción lenta por 12 horas, puré ahumado y reducción de Malbec" },
+                  ]
+                },
+                { 
+                  id: 'entrantes', name: 'Para Empezar',
+                  items: [
+                    { name: "Provoleta de Campo", price: "7500", desc: "Con tomates asados, orégano fresco y oliva extra virgen" },
+                    { name: "Tartar de Trucha", price: "9200", desc: "Acompañado de alcaparras, palta y tostadas finas" },
+                  ]
+                }
+              ]
+            },
+            bebidas: {
+              categories: [
+                { 
+                  id: 'cocteleria', name: 'Drinks & Spirits',
+                  items: [
+                    { name: "Negroni GOAT", price: "9900", desc: "Gin infusionado, Campari y Vermouth Rosso artesanal" },
+                    { name: "Aperol Patagónico", price: "9900", desc: "Refrescante, con toque de sauco y burbujas finas" },
+                    { name: "Whisky Smoked", price: "12000", desc: "Single malt, ahumado en mesa con madera de lenga" },
+                  ]
+                },
+                { 
+                  id: 'vinos', name: 'Cava de Vinos',
+                  items: [
+                    { name: "Malbec Reserva", price: "15000", desc: "Copa: $4500 - Bodegas seleccionadas de Mendoza" },
+                    { name: "Pinot Noir", price: "18000", desc: "Copa: $5200 - Expresión elegante del sur argentino" },
+                  ]
+                }
+              ]
+            }
+          };
+
+          useEffect(() => {
+            const handleScroll = () => setScrolled(window.scrollY > 50);
+            window.addEventListener('scroll', handleScroll);
+            return () => window.removeEventListener('scroll', handleScroll);
+          }, []);
+
+          useEffect(() => {
+            setSelectedSubCategory(menuData[activeTab].categories[0].id);
+          }, [activeTab]);
+
+          const handleReservation = async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            setFormStatus('loading');
+            
+            await new Promise(r => setTimeout(r, 1200));
+            
+            const msg = `Hola GOAT! Quiero reservar una mesa. Nombre: ${fd.get('name')}, Personas: ${fd.get('people')}, Fecha: ${fd.get('date')}, Hora: ${fd.get('time')}.`;
+            window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+            setFormStatus('success');
+            setTimeout(() => setFormStatus('idle'), 3000);
+          };
+
+          const currentCategoryData = useMemo(() => {
+            return menuData[activeTab].categories.find(c => c.id === selectedSubCategory) || menuData[activeTab].categories[0];
+          }, [activeTab, selectedSubCategory]);
+
+          return (
+            <div className="min-h-screen bg-[#050505] text-[#f5f5f4] font-light selection:bg-amber-500/30 overflow-x-hidden">
+
+              <div className={`fixed inset-0 bg-black/95 z-[100] backdrop-blur-2xl transition-all duration-500 flex flex-col justify-center items-center ${isMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
+                <button onClick={() => setIsMenuOpen(false)} className="absolute top-8 right-8 text-white/50 hover:text-amber-500 transition-colors">
+                  <X size={36} strokeWidth={1} />
+                </button>
+                <div className="flex flex-col items-center gap-10">
+                  {['Inicio', 'Menú', 'Experiencia', 'Reservas'].map((item, idx) => (
+                    <a 
+                      key={item} 
+                      href={`#${item.toLowerCase()}`} 
+                      onClick={() => setIsMenuOpen(false)} 
+                      className="text-4xl md:text-5xl font-serif text-white hover:text-amber-400 transition-colors"
+                      style={{ transitionDelay: `${idx * 100}ms` }}
+                    >
+                      {item}
+                    </a>
+                  ))}
+                  <a onClick={() => setIsMenuOpen(false)} href="#reservas" className="mt-8 gold-gradient-btn px-10 py-4 text-xs uppercase tracking-[0.3em] font-bold text-black rounded-sm">Reservar Mesa</a>
+                </div>
+              </div>
+
+              <nav className={`fixed w-full z-50 transition-all duration-700 ${scrolled ? 'bg-[#050505]/90 backdrop-blur-xl py-4 border-b border-amber-500/10 shadow-2xl' : 'bg-gradient-to-b from-black/80 to-transparent py-8'}`}>
+                <div className="max-w-7xl mx-auto px-6 md:px-12 flex justify-between items-center">
+                  <div className="flex flex-col group cursor-pointer">
+                    <span className="text-4xl font-serif tracking-[-0.05em] leading-none group-hover:text-amber-400 transition-colors">GOAT</span>
+                    <span className="text-[9px] uppercase tracking-[0.5em] mt-1 text-amber-500/80 font-semibold">Cocina · Café</span>
+                  </div>
+
+                  <div className="hidden md:flex items-center gap-12">
+                    {['Inicio', 'Menú', 'Experiencia', 'Reservas'].map((item) => (
+                      <a key={item} href={`#${item.toLowerCase()}`} className="text-xs uppercase tracking-[0.2em] text-white/80 hover:text-amber-400 transition-all relative group">
+                        {item}
+                        <span className="absolute -bottom-2 left-0 w-0 h-[2px] bg-amber-500 transition-all duration-300 group-hover:w-full"></span>
+                      </a>
+                    ))}
+                    <a href="#reservas" className="gold-gradient-btn px-8 py-3 text-[11px] uppercase tracking-[0.2em] font-bold text-black rounded-sm shadow-lg shadow-amber-500/20 hover:shadow-amber-500/40">Reservar</a>
+                  </div>
+
+                  <button onClick={() => setIsMenuOpen(true)} className="md:hidden text-white hover:text-amber-500 transition-colors">
+                    <Menu size={28} strokeWidth={1.5} />
+                  </button>
+                </div>
+              </nav>
+
+              <section id="inicio" className="relative h-[100dvh] flex items-center justify-center overflow-hidden">
+                <div className="absolute inset-0 z-10 pointer-events-none">
+                   <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[60vw] h-[60vw] bg-amber-500/10 blur-[150px] rounded-full animate-pulse-slow"></div>
+                </div>
+
+                <div className="absolute inset-0 z-0">
+                  <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/50 to-[#050505] z-10"></div>
+                  <img 
+                    src="https://images.unsplash.com/photo-1550966841-3ee5ad63384f?auto=format&fit=crop&q=80&w=2070" 
+                    className="w-full h-full object-cover grayscale-[80%] opacity-70 animate-slow-zoom"
+                  />
+                </div>
+
+                <div className="relative z-20 text-center px-6 mt-16">
+                  <Reveal delay={200}>
+                    <div className="flex items-center justify-center gap-4 mb-6">
+                      <div className="h-[1px] w-12 bg-amber-500/50"></div>
+                      <p className="text-xs uppercase tracking-[0.8em] text-amber-500 font-semibold">Establecimiento Patagónico</p>
+                      <div className="h-[1px] w-12 bg-amber-500/50"></div>
+                    </div>
+                  </Reveal>
+                  <Reveal delay={400}>
+                    <h1 className="text-[20vw] md:text-[14vw] font-serif leading-[0.8] mb-8 tracking-tighter text-white drop-shadow-2xl">
+                      GOAT<span className="text-amber-500">.</span>
+                    </h1>
+                  </Reveal>
+                  <Reveal delay={600}>
+                    <div className="flex flex-col md:flex-row items-center justify-center gap-6 md:gap-10">
+                      <a href="#menu" className="group flex items-center gap-4 text-xs uppercase tracking-[0.3em] font-semibold text-white hover:text-amber-400 transition-colors bg-white/5 px-6 py-3 rounded-full backdrop-blur-md border border-white/10 hover:border-amber-500/30">
+                        Explorar Carta <ArrowRight size={16} className="group-hover:translate-x-2 transition-transform" />
+                      </a>
+                      <div className="w-[1px] h-8 bg-amber-500/30 hidden md:block"></div>
+                      <p className="text-xs uppercase tracking-[0.2em] text-white/50 flex items-center gap-2">
+                        <MapPin size={14} className="text-amber-500"/> Pje. Tucumán 228, Trelew
+                      </p>
+                    </div>
+                  </Reveal>
+                </div>
+
+                <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 animate-bounce text-amber-500/70 hover:text-amber-500 cursor-pointer">
+                   <a href="#menu"><ChevronDown size={32} strokeWidth={1.5} /></a>
+                </div>
+              </section>
+
+              <section id="menu" className="py-24 md:py-32 bg-[#050505] relative px-6 md:px-12">
+                <div className="max-w-7xl mx-auto">
+                  <div className="flex flex-col xl:flex-row justify-between items-start xl:items-end mb-20 gap-10">
+                    <Reveal>
+                      <div className="space-y-4">
+                        <span className="text-xs uppercase tracking-[0.5em] text-amber-500 font-semibold flex items-center gap-3">
+                          <Utensils size={16}/> Curaduría Gastronómica
+                        </span>
+                        <h2 className="text-6xl md:text-8xl font-serif text-white tracking-tight">CARTA</h2>
+                      </div>
+                    </Reveal>
+                    
+                    <div className="flex flex-wrap gap-2 md:gap-4 bg-[#0a0a0a] p-2 rounded-full border border-white/10 shadow-2xl">
+                      {['desayuno', 'almuerzo', 'bebidas'].map(tab => (
+                        <button 
+                          key={tab}
+                          onClick={() => setActiveTab(tab)}
+                          className={`px-6 md:px-10 py-3 md:py-4 rounded-full text-xs uppercase tracking-[0.2em] font-medium transition-all duration-500 ${activeTab === tab ? 'bg-amber-500 text-black shadow-[0_0_20px_rgba(245,158,11,0.3)]' : 'text-white/50 hover:text-white hover:bg-white/5'}`}
+                        >
+                          {tab}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid lg:grid-cols-12 gap-12 lg:gap-20">
+                    <div className="lg:col-span-3 space-y-4 sticky top-32 h-fit">
+                      {menuData[activeTab].categories.map((cat) => (
+                        <button
+                          key={cat.id}
+                          onClick={() => setSelectedSubCategory(cat.id)}
+                          className={`block w-full text-left text-sm uppercase tracking-[0.2em] p-6 rounded-xl transition-all duration-300 font-medium ${selectedSubCategory === cat.id ? 'bg-[#0f0f0f] text-amber-400 border border-amber-500/20 shadow-lg shadow-amber-500/5 translate-x-2' : 'text-white/40 hover:text-white/80 hover:bg-[#0a0a0a] border border-transparent hover:translate-x-1'}`}
+                        >
+                          {cat.name}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="lg:col-span-9">
+                      <Reveal delay={100}>
+                        <div className="grid md:grid-cols-2 gap-8 md:gap-10">
+                          {currentCategoryData.items.map((item, idx) => (
+                            <div key={idx} className="group relative bg-[#0a0a0a] p-8 md:p-10 rounded-2xl border border-white/5 hover:border-amber-500/40 transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-amber-500/5">
+                              <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-amber-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl pointer-events-none"></div>
+                              <div className="flex justify-between items-start mb-6 gap-4">
+                                <h4 className="text-2xl font-serif text-white group-hover:text-amber-400 transition-colors leading-tight">{item.name}</h4>
+                                <span className="text-sm font-mono text-amber-500 font-semibold bg-amber-500/10 px-3 py-1 rounded-sm">${item.price}</span>
+                              </div>
+                              <p className="text-sm text-white/50 font-light leading-relaxed">{item.desc}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </Reveal>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section id="experiencia" className="py-24 md:py-32 bg-[#080808] relative px-6 md:px-12 border-y border-white/5">
+                <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-16 md:gap-24 items-center">
+                  <Reveal delay={200}>
+                    <div className="relative h-[500px] md:h-[700px] w-full rounded-2xl overflow-hidden group shadow-2xl">
+                      <img src="https://lh3.googleusercontent.com/gps-cs-s/AHVAwervcPhWK7TgTv8w2WZKfmX0D5s96ImVSKeI95UEoTqRyM9j2Ervk7QMo1HrPcWnLb9Xts0-uihKJrQ-THT23sEv3Lj1kyZH4VpeP2nE8A2pRiXeuOB1AFUd-BUgla2_g2zbmgxVZEvpYelh=s1360-w800-h1200-no-rw" className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105 scale-100 grayscale-[40%] group-hover:grayscale-0" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/40 to-transparent"></div>
+                      <div className="absolute bottom-10 left-10 right-10">
+                        <Quote className="text-amber-500 mb-6 opacity-80" size={40} />
+                        <p className="text-white/90 font-serif text-3xl md:text-4xl italic leading-snug">"Nuestra cocina no busca ingredientes, descubre historias escondidas en la tierra."</p>
+                      </div>
+                    </div>
+                  </Reveal>
+
+                  <Reveal delay={400}>
+                    <div className="space-y-10">
+                       <div>
+                         <span className="text-xs uppercase tracking-[0.5em] text-amber-500 font-semibold">El Concepto</span>
+                         <h2 className="text-5xl md:text-7xl font-serif text-white leading-tight mt-4">MÁS QUE UNA COMIDA, UN <span className="italic text-amber-400">RITUAL.</span></h2>
+                       </div>
+                       
+                       <p className="text-white/60 font-light leading-loose text-lg">
+                         En GOAT, creemos que cada plato es una obra de arte escultórica y cada copa un tributo a la excelencia. 
+                         Nuestros espacios de iluminación tenue están diseñados meticulosamente para transportarte a una experiencia sensorial 
+                         única en el corazón de la Patagonia.
+                       </p>
+
+                       <div className="grid grid-cols-2 gap-10 pt-10 border-t border-white/10">
+                         <div className="group">
+                           <div className="w-12 h-12 rounded-full bg-amber-500/10 flex items-center justify-center mb-6 group-hover:bg-amber-500 transition-colors">
+                             <Star className="text-amber-500 group-hover:text-black transition-colors" size={24} />
+                           </div>
+                           <h4 className="text-white font-serif text-2xl mb-3">Autenticidad</h4>
+                           <p className="text-sm text-white/50 leading-relaxed font-light">Productores locales, ciclos naturales y el respeto máximo por la materia prima patagónica.</p>
+                         </div>
+                         <div className="group">
+                           <div className="w-12 h-12 rounded-full bg-amber-500/10 flex items-center justify-center mb-6 group-hover:bg-amber-500 transition-colors">
+                             <Clock className="text-amber-500 group-hover:text-black transition-colors" size={24} />
+                           </div>
+                           <h4 className="text-white font-serif text-2xl mb-3">Tiempo</h4>
+                           <p className="text-sm text-white/50 leading-relaxed font-light">Maduraciones precisas, cocciones prolongadas y el arte de no apresurar la perfección absoluta.</p>
+                         </div>
+                       </div>
+                    </div>
+                  </Reveal>
+                </div>
+              </section>
+
+              <section id="reservas" className="py-24 md:py-40 bg-[#050505] relative overflow-hidden px-6 md:px-12">
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-amber-500/5 blur-[120px] rounded-full pointer-events-none"></div>
+
+                <div className="max-w-5xl mx-auto">
+                  <div className="text-center mb-20 relative z-10">
+                    <Reveal>
+                      <span className="text-xs uppercase tracking-[0.5em] text-amber-500 font-semibold mb-4 block">Asegura tu lugar</span>
+                      <h2 className="text-6xl md:text-8xl font-serif text-white tracking-tight">RESERVAS</h2>
+                    </Reveal>
+                  </div>
+                  
+                  <Reveal delay={200}>
+                    <form onSubmit={handleReservation} className="grid md:grid-cols-2 gap-8 md:gap-12 bg-[#0a0a0a] p-8 md:p-16 rounded-3xl border border-white/10 shadow-2xl relative z-10">
+                      <div className="space-y-4">
+                        <label className="text-xs uppercase tracking-[0.2em] text-white/70 font-medium ml-2">Nombre y Apellido</label>
+                        <input name="name" required type="text" placeholder="Ej: Julian Barnes" className="input-field" />
+                      </div>
+                      <div className="space-y-4">
+                        <label className="text-xs uppercase tracking-[0.2em] text-white/70 font-medium ml-2">Comensales</label>
+                        <div className="relative">
+                          <select name="people" required className="input-field appearance-none cursor-pointer">
+                            {[1,2,3,4,5,6,7,8].map(n => <option key={n} value={n} className="bg-[#0f0f0f] text-white py-2">{n} {n === 1 ? 'Persona' : 'Personas'}</option>)}
+                          </select>
+                          <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-amber-500 pointer-events-none" size={20}/>
+                        </div>
+                      </div>
+                      <div className="space-y-4">
+                        <label className="text-xs uppercase tracking-[0.2em] text-white/70 font-medium ml-2">Fecha de Visita</label>
+                        <input name="date" required type="date" min={today} className="input-field cursor-pointer css-calendar-fix" />
+                      </div>
+                      <div className="space-y-4">
+                        <label className="text-xs uppercase tracking-[0.2em] text-white/70 font-medium ml-2">Hora (Sujeto a disp.)</label>
+                        <div className="relative">
+                          <select name="time" required className="input-field appearance-none cursor-pointer">
+                            {timeSlots.map(t => <option key={t} value={t} className="bg-[#0f0f0f] text-white py-2">{t} hs</option>)}
+                          </select>
+                          <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 text-amber-500 pointer-events-none" size={20}/>
+                        </div>
+                      </div>
+                      
+                      <div className="md:col-span-2 pt-8">
+                        <button 
+                          type="submit" 
+                          disabled={formStatus === 'loading'}
+                          className="w-full gold-gradient-btn py-6 rounded-xl text-black text-sm uppercase tracking-[0.3em] font-bold hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-4 shadow-xl shadow-amber-500/20"
+                        >
+                          {formStatus === 'loading' ? (
+                            <div className="w-6 h-6 border-2 border-black/30 border-t-black rounded-full animate-spin"></div>
+                          ) : formStatus === 'success' ? (
+                            <><CheckCircle2 size={24}/> REDIRIGIENDO...</>
+                          ) : "CONFIRMAR RESERVA"}
+                        </button>
+                        <p className="text-center text-xs text-white/40 mt-8 font-light flex items-center justify-center gap-2">
+                          <AlertCircle size={14}/> Serás contactado por WhatsApp para confirmar tu mesa.
+                        </p>
+                      </div>
+                    </form>
+                  </Reveal>
+                </div>
+              </section>
+
+              <footer className="py-20 md:py-32 bg-black border-t border-white/5">
+                <div className="max-w-7xl mx-auto px-6 md:px-12 grid md:grid-cols-4 gap-16">
+                  <div className="md:col-span-2 space-y-8">
+                    <span className="text-5xl font-serif text-white">GOAT</span>
+                    <p className="text-sm leading-loose text-white/50 font-light max-w-sm">Elevando los estándares culinarios desde el sur del mundo. Una experiencia que perdura en la memoria del paladar.</p>
+                  </div>
+                  
+                  <div className="space-y-6">
+                    <span className="text-xs uppercase tracking-[0.2em] text-white font-semibold">Ubicación & Contacto</span>
+                    <div className="space-y-4 text-sm text-white/50 font-light">
+                      <p>Pje. Tucumán 228<br/>Trelew, Chubut<br/>Patagonia Argentina</p>
+                      <p className="pt-2 hover:text-amber-400 transition-colors cursor-pointer">+54 9 280 403-7377</p>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-6">
+                    <span className="text-xs uppercase tracking-[0.2em] text-white font-semibold">Horarios</span>
+                    <p className="text-sm text-white/50 font-light leading-loose">Lunes a Domingos<br/>08:00 hs — 23:00 hs</p>
+                    
+                    <div className="flex gap-6 pt-6">
+                      <a href="#" className="text-white/40 hover:text-amber-500 hover:-translate-y-1 transition-all"><Instagram size={24} strokeWidth={1.5} /></a>
+                      <a href="#" className="text-white/40 hover:text-amber-500 hover:-translate-y-1 transition-all"><Phone size={24} strokeWidth={1.5} /></a>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="max-w-7xl mx-auto px-6 md:px-12 mt-20 pt-10 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-6">
+                   <span className="text-xs text-white/30 font-light">© {new Date().getFullYear()} GOAT. Todos los derechos reservados.</span>
+                   <span className="text-xs text-white/30 font-light italic">"Honramos los sabores."</span>
+                </div>
+              </footer>
+            </div>
+          );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
